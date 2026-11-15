@@ -6,10 +6,10 @@ started: 2026-11-15
 
 # Teaching: Phương pháp & Kế hoạch Tự học Tiếng Anh Hiệu quả
 
-## Progress: 0/10 concepts confirmed
+## Progress: 1/10 concepts confirmed
 
 ### Giai đoạn 1: Định hình tư duy & Nguyên lý cốt lõi (Mindset & Core Principles)
-- [ ] 1. Xác định mục tiêu cụ thể (SMART goal) và trình độ xuất phát điểm (CEFR / Hiện trạng)
+- [x] 1. Xác định mục tiêu cụ thể (SMART goal) và trình độ xuất phát điểm (CEFR / Hiện trạng: TOEIC 710, B1-B2 Receptive; Mục tiêu: Giao tiếp công việc & Đọc tài liệu chuyên ngành)
 - [ ] 2. Nguyên lý Comprehensible Input (i+1) và tiếp nhận ngôn ngữ tự nhiên
 - [ ] 3. Nền móng Phát âm & Ngữ âm chuẩn (IPA, ngữ điệu, nối âm)
 
