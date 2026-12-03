@@ -5,4 +5,5 @@ voice-evaluator/frontend/dist/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+*.tsbuildinfo
 .DS_Store
