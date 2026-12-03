@@ -37,8 +37,15 @@ if [ ! -d "$BACKEND_DIR/.venv" ]; then
 fi
 
 echo "==> Installing Python backend dependencies..."
-"$BACKEND_DIR/.venv/bin/python" -m pip install --upgrade pip
-"$BACKEND_DIR/.venv/bin/pip" install -r "$BACKEND_DIR/requirements.txt"
+if command -v uv >/dev/null 2>&1; then
+  uv pip install --python "$BACKEND_DIR/.venv/bin/python" -r "$BACKEND_DIR/requirements.txt"
+else
+  if ! "$BACKEND_DIR/.venv/bin/python" -m pip --version >/dev/null 2>&1; then
+    "$BACKEND_DIR/.venv/bin/python" -m ensurepip --upgrade
+  fi
+  "$BACKEND_DIR/.venv/bin/python" -m pip install --upgrade pip
+  "$BACKEND_DIR/.venv/bin/pip" install -r "$BACKEND_DIR/requirements.txt"
+fi
 
 if [ -f "$FRONTEND_DIR/package.json" ]; then
   echo "==> Installing Frontend npm dependencies..."
