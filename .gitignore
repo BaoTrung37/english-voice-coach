@@ -1,0 +1,8 @@
+voice-evaluator/data/
+voice-evaluator/backend/.venv/
+voice-evaluator/frontend/node_modules/
+voice-evaluator/frontend/dist/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
