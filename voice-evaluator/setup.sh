@@ -70,5 +70,27 @@ else
   echo "  ollama pull $DEFAULT_LLM_MODEL"
 fi
 
+KOKORO_DIR="$SCRIPT_DIR/data/models/kokoro"
+KOKORO_MODEL="$KOKORO_DIR/kokoro-v1.0.onnx"
+KOKORO_VOICES="$KOKORO_DIR/voices-v1.0.bin"
+KOKORO_BASE_URL="https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0"
+
+echo "==> Checking Kokoro TTS model files..."
+mkdir -p "$KOKORO_DIR"
+if [ ! -f "$KOKORO_MODEL" ] || [ ! -f "$KOKORO_VOICES" ]; then
+  echo "==> Downloading Kokoro TTS models to $KOKORO_DIR..."
+  if curl -fL --retry 2 -o "$KOKORO_MODEL.tmp" "$KOKORO_BASE_URL/kokoro-v1.0.onnx" \
+    && curl -fL --retry 2 -o "$KOKORO_VOICES.tmp" "$KOKORO_BASE_URL/voices-v1.0.bin"; then
+    mv "$KOKORO_MODEL.tmp" "$KOKORO_MODEL"
+    mv "$KOKORO_VOICES.tmp" "$KOKORO_VOICES"
+    echo "    Kokoro TTS models downloaded."
+  else
+    rm -f "$KOKORO_MODEL.tmp" "$KOKORO_VOICES.tmp"
+    echo "WARNING: Failed to download Kokoro TTS models. Shadowing text-to-speech will fall back to macOS 'say'."
+  fi
+else
+  echo "    Kokoro TTS models already present."
+fi
+
 echo ""
 echo "Setup complete! Run ./start.sh to start Voice Evaluator."

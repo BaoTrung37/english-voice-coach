@@ -147,6 +147,8 @@ class HealthResponse(BaseModel):
     ollama_connected: bool
     ollama_models: list[str] = Field(default_factory=list)
     default_llm_model: str
+    yt_dlp_available: bool = False
+    tts_engine: str = "none"
     error: str | None = None
 
 
