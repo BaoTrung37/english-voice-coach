@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 
-const MAX_DURATION_SEC = 15 * 60; // 15 minutes
-const WARN_DURATION_SEC = 5 * 60; // 5 minutes
+const DEFAULT_MAX_DURATION_SEC = 15 * 60; // 15 minutes
+const DEFAULT_WARN_DURATION_SEC = 5 * 60; // 5 minutes
 
 interface AudioRecorderProps {
   onRecordingComplete: (file: File | null) => void;
   disabled?: boolean;
+  maxDurationSec?: number;
+  warnDurationSec?: number;
 }
 
 function formatSeconds(sec: number): string {
@@ -34,7 +36,12 @@ function extensionForMime(mimeType: string): string {
   return 'webm';
 }
 
-export function AudioRecorder({ onRecordingComplete, disabled = false }: AudioRecorderProps) {
+export function AudioRecorder({
+  onRecordingComplete,
+  disabled = false,
+  maxDurationSec = DEFAULT_MAX_DURATION_SEC,
+  warnDurationSec = DEFAULT_WARN_DURATION_SEC,
+}: AudioRecorderProps) {
   const [isRecording, setIsRecording] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -183,9 +190,9 @@ export function AudioRecorder({ onRecordingComplete, disabled = false }: AudioRe
       timerRef.current = window.setInterval(() => {
         setElapsedSec((prev) => {
           const next = prev + 1;
-          if (next >= MAX_DURATION_SEC) {
+          if (next >= maxDurationSec) {
             stopRecording();
-            return MAX_DURATION_SEC;
+            return maxDurationSec;
           }
           return next;
         });
@@ -214,7 +221,7 @@ export function AudioRecorder({ onRecordingComplete, disabled = false }: AudioRe
     <div className="recorder-box">
       <div className="record-timer" aria-live="polite">
         {isRecording && <span className="record-pulse" aria-hidden="true" />}
-        {formatSeconds(elapsedSec)} / {formatSeconds(MAX_DURATION_SEC)}
+        {formatSeconds(elapsedSec)} / {formatSeconds(maxDurationSec)}
       </div>
 
       <canvas
@@ -225,10 +232,10 @@ export function AudioRecorder({ onRecordingComplete, disabled = false }: AudioRe
         aria-label="Sóng âm thu trực tiếp"
       />
 
-      {elapsedSec > WARN_DURATION_SEC && (
+      {elapsedSec > warnDurationSec && (
         <div className="alert alert-warning" style={{ width: '100%' }}>
           <span>
-            Bản thu đã vượt quá 5 phút. Thời gian xử lý AI local cho file dài có thể lâu hơn bình thường.
+            Bản thu đã vượt quá {Math.max(1, Math.floor(warnDurationSec / 60))} phút. Thời gian xử lý AI local cho file dài có thể lâu hơn bình thường.
           </span>
         </div>
       )}

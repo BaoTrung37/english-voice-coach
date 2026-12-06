@@ -5,6 +5,8 @@ import { Header } from './components/Header';
 import { HistoryPage } from './pages/HistoryPage';
 import { HomePage } from './pages/HomePage';
 import { ResultPage } from './pages/ResultPage';
+import { ShadowingLibraryPage } from './pages/ShadowingLibraryPage';
+import { ShadowingPracticePage } from './pages/ShadowingPracticePage';
 import type { HealthResponse } from './types/evaluation';
 
 export function App() {
@@ -41,6 +43,8 @@ export function App() {
           <Routes>
             <Route path="/" element={<HomePage health={health} />} />
             <Route path="/evaluations/:id" element={<ResultPage />} />
+            <Route path="/shadowing" element={<ShadowingLibraryPage health={health} />} />
+            <Route path="/shadowing/:id" element={<ShadowingPracticePage health={health} />} />
             <Route path="/history" element={<HistoryPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

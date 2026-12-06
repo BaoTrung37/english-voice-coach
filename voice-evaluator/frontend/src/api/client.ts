@@ -5,7 +5,7 @@ import type {
   ReEvaluatePayload,
 } from '../types/evaluation';
 
-async function parseErrorMessage(response: Response): Promise<string> {
+export async function parseErrorMessage(response: Response): Promise<string> {
   const fallback = `Yêu cầu thất bại (${response.status} ${response.statusText})`;
   try {
     const contentType = response.headers.get('content-type') || '';
@@ -30,7 +30,7 @@ async function parseErrorMessage(response: Response): Promise<string> {
   }
 }
 
-async function requestJson<T>(input: RequestInfo | URL, init?: RequestInit): Promise<T> {
+export async function requestJson<T>(input: RequestInfo | URL, init?: RequestInit): Promise<T> {
   const response = await fetch(input, init);
   if (!response.ok) {
     throw new Error(await parseErrorMessage(response));

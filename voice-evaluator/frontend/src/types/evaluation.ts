@@ -139,6 +139,8 @@ export interface HealthResponse {
   ollama_models: string[];
   default_llm_model: string;
   error: string | null;
+  yt_dlp_available?: boolean;
+  tts_engine?: 'kokoro' | 'macos_say' | 'none';
 }
 
 export interface ReEvaluatePayload {
