@@ -2,7 +2,6 @@ import asyncio
 from contextlib import asynccontextmanager
 from datetime import datetime
 import importlib.util
-import mimetypes
 from pathlib import Path
 import shutil
 import uuid
@@ -21,22 +20,17 @@ from app.models import (
     HealthResponse,
     ReEvaluateRequest,
 )
-from app.services.audio import (
-    AudioValidationError,
-    MAX_FILE_SIZE_BYTES,
-    validate_upload_metadata,
-)
+from app.services.audio import MAX_FILE_SIZE_BYTES
 from app.services.ollama_service import check_ollama_health
+from app.services.tts_service import detect_tts_engine
+from app.shadowing_db import ShadowingRepository
+from app.shadowing_routes import (
+    create_shadowing_router,
+    resolve_media_type,
+    save_validated_upload,
+)
 from app.worker import EvaluationWorker
 
-_AUDIO_MEDIA_TYPES = {
-    ".mp3": "audio/mpeg",
-    ".wav": "audio/wav",
-    ".m4a": "audio/mp4",
-    ".webm": "audio/webm",
-    ".ogg": "audio/ogg",
-}
-_UPLOAD_CHUNK_BYTES = 1024 * 1024
 _ACTIVE_STATUSES = {
     EvaluationStatus.queued,
     EvaluationStatus.converting,
@@ -46,11 +40,7 @@ _ACTIVE_STATUSES = {
 
 
 def _resolve_media_type(path: Path) -> str:
-    ext = path.suffix.lower()
-    if ext in _AUDIO_MEDIA_TYPES:
-        return _AUDIO_MEDIA_TYPES[ext]
-    guessed, _ = mimetypes.guess_type(str(path))
-    return guessed or "application/octet-stream"
+    return resolve_media_type(path)
 
 
 def _get_record_or_404(repo: EvaluationRepository, eval_id: str) -> EvaluationRecord:
@@ -66,53 +56,32 @@ async def _save_validated_upload(
     eval_id: str,
 ) -> tuple[str, Path]:
     """Validate upload extension/size while streaming to disk, returning (filename, path)."""
-    raw_filename = file.filename or ""
-    try:
-        ext = validate_upload_metadata(raw_filename, 1)
-    except AudioValidationError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-
-    dest_dir.mkdir(parents=True, exist_ok=True)
-    audio_path = dest_dir / f"{eval_id}{ext}"
-    total_bytes = 0
-    try:
-        with audio_path.open("wb") as out_file:
-            while True:
-                chunk = await file.read(_UPLOAD_CHUNK_BYTES)
-                if not chunk:
-                    break
-                total_bytes += len(chunk)
-                if total_bytes > MAX_FILE_SIZE_BYTES:
-                    raise HTTPException(
-                        status_code=413,
-                        detail="Dung lượng file vượt quá giới hạn tối đa 50 MB.",
-                    )
-                out_file.write(chunk)
-        validate_upload_metadata(raw_filename, total_bytes)
-    except HTTPException:
-        audio_path.unlink(missing_ok=True)
-        raise
-    except AudioValidationError as exc:
-        audio_path.unlink(missing_ok=True)
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except Exception as exc:
-        audio_path.unlink(missing_ok=True)
-        raise HTTPException(status_code=500, detail=f"Không thể lưu file audio: {exc}") from exc
-
-    return raw_filename, audio_path
+    return await save_validated_upload(
+        file=file,
+        dest_dir=dest_dir,
+        item_id=eval_id,
+        max_file_size_bytes=MAX_FILE_SIZE_BYTES,
+    )
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Create and configure the Voice Evaluator FastAPI application."""
     app_settings = settings or Settings()
     repo = EvaluationRepository(app_settings.db_path)
-    worker = EvaluationWorker(repo=repo, settings=app_settings)
+    shadowing_repo = ShadowingRepository(app_settings.db_path)
+    worker = EvaluationWorker(
+        repo=repo,
+        settings=app_settings,
+        shadowing_repo=shadowing_repo,
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         app_settings.ensure_dirs()
         repo.init_db()
+        shadowing_repo.init_db()
         repo.mark_stale_jobs_failed()
+        shadowing_repo.mark_stale_jobs_failed()
         await worker.start()
         try:
             yield
@@ -132,6 +101,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = app_settings
     app.state.repo = repo
+    app.state.shadowing_repo = shadowing_repo
     app.state.worker = worker
 
     @app.get("/api/health", response_model=HealthResponse)
@@ -140,6 +110,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None
         )
         whisper_ready = importlib.util.find_spec("mlx_whisper") is not None
+        yt_dlp_available = (
+            shutil.which("yt-dlp") is not None
+            or importlib.util.find_spec("yt_dlp") is not None
+        )
+        tts_engine = detect_tts_engine(app_settings.kokoro_models_dir)
         ollama_connected, ollama_models, error = await asyncio.to_thread(
             check_ollama_health, app_settings.ollama_base_url
         )
@@ -149,8 +124,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             ollama_connected=ollama_connected,
             ollama_models=ollama_models,
             default_llm_model=app_settings.default_llm_model,
+            yt_dlp_available=yt_dlp_available,
+            tts_engine=tts_engine,
             error=error,
         )
+
+    app.include_router(
+        create_shadowing_router(
+            repo=shadowing_repo,
+            worker=worker,
+            settings=app_settings,
+            save_upload=_save_validated_upload,
+            resolve_media_type_fn=_resolve_media_type,
+        )
+    )
 
     @app.post("/api/evaluations", response_model=EvaluationRecord, status_code=202)
     async def create_evaluation(
