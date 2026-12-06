@@ -45,6 +45,12 @@ export function Header({ health }: HeaderProps) {
               Đánh giá mới
             </NavLink>
             <NavLink
+              to="/shadowing"
+              className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+            >
+              Shadowing
+            </NavLink>
+            <NavLink
               to="/history"
               className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
             >
