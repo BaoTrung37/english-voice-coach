@@ -44,7 +44,12 @@ def _run_subprocess(cmd: list[str], tool_label: str) -> subprocess.CompletedProc
     return result
 
 
-def convert_to_wav_and_probe(input_path: Path, output_wav_path: Path) -> float:
+def convert_to_wav_and_probe(
+    input_path: Path,
+    output_wav_path: Path,
+    min_duration_sec: float = MIN_DURATION_SEC,
+    max_duration_sec: float = MAX_DURATION_SEC,
+) -> float:
     """Convert input audio to 16kHz mono PCM WAV and validate duration bounds."""
     output_wav_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -84,13 +89,19 @@ def convert_to_wav_and_probe(input_path: Path, output_wav_path: Path) -> float:
     if not math.isfinite(duration_sec):
         raise AudioValidationError("Không đọc được thời lượng audio hợp lệ.")
 
-    if duration_sec < MIN_DURATION_SEC:
+    if duration_sec < min_duration_sec:
+        min_label = "2 giây" if min_duration_sec == MIN_DURATION_SEC else f"{min_duration_sec:g} giây"
         raise AudioValidationError(
-            f"Audio quá ngắn ({duration_sec:.1f}s). Thời lượng tối thiểu là 2 giây."
+            f"Audio quá ngắn ({duration_sec:.1f}s). Thời lượng tối thiểu là {min_label}."
         )
-    if duration_sec > MAX_DURATION_SEC:
+    if duration_sec > max_duration_sec:
+        max_label = (
+            "15 phút (900 giây)"
+            if max_duration_sec == MAX_DURATION_SEC
+            else f"{max_duration_sec:g} giây"
+        )
         raise AudioValidationError(
-            f"Audio quá dài ({duration_sec:.1f}s). Thời lượng tối đa là 15 phút (900 giây)."
+            f"Audio quá dài ({duration_sec:.1f}s). Thời lượng tối đa là {max_label}."
         )
 
     return duration_sec
