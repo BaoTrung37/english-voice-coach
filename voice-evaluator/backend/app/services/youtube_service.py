@@ -114,6 +114,42 @@ def _resolve_yt_dlp_cmd() -> list[str]:
     return ["yt-dlp"]
 
 
+def _resolve_js_runtime_args() -> list[str]:
+    """Enable Node.js as yt-dlp's JavaScript runtime when installed locally."""
+    node_path = shutil.which("node")
+    if node_path:
+        return ["--js-runtimes", f"node:{node_path}"]
+    return []
+
+
+def _resolve_cookies_args(cookies_file: Path | None) -> list[str]:
+    """Validate and format optional user-supplied Netscape cookies file arguments."""
+    if cookies_file is None:
+        return []
+    if not cookies_file.is_file():
+        raise YouTubeError(f"Không tìm thấy file cookies yt-dlp tại: {cookies_file}")
+    return ["--cookies", str(cookies_file)]
+
+
+def _format_tool_error(tool_label: str, stderr: str) -> str:
+    """Translate common YouTube rate-limit/bot-check errors into actionable Vietnamese."""
+    detail = (stderr or "").strip() or "lỗi không xác định"
+    if tool_label == "yt-dlp":
+        lowered = detail.lower()
+        if (
+            "sign in to confirm" in lowered
+            or "not a bot" in lowered
+            or "http error 429" in lowered
+            or "too many requests" in lowered
+        ):
+            return (
+                "YouTube đang giới hạn truy cập (HTTP 429) hoặc yêu cầu xác minh không phải bot. "
+                "Bạn có thể tải file audio lên ở tab \"Tải file Audio\", dán transcript ở tab \"Đoạn văn tiếng Anh\", "
+                "hoặc đặt biến môi trường VOICE_EVAL_YTDLP_COOKIES_FILE trỏ tới file cookies.txt đã đăng nhập YouTube."
+            )
+    return f"{tool_label} thất bại: {detail}"
+
+
 def _run_tool(cmd: list[str], tool_label: str) -> subprocess.CompletedProcess[str]:
     """Execute an external CLI tool and wrap errors as YouTubeError."""
     try:
@@ -126,8 +162,7 @@ def _run_tool(cmd: list[str], tool_label: str) -> subprocess.CompletedProcess[st
         raise YouTubeError(f"Lỗi khi chạy {tool_label}: {exc}") from exc
 
     if result.returncode != 0:
-        detail = (result.stderr or "").strip() or "lỗi không xác định"
-        raise YouTubeError(f"{tool_label} thất bại: {detail}")
+        raise YouTubeError(_format_tool_error(tool_label, result.stderr or ""))
     return result
 
 
@@ -161,15 +196,18 @@ def download_youtube_audio(
     material_id: str,
     start_sec: float = 0.0,
     end_sec: float | None = None,
+    cookies_file: Path | None = None,
 ) -> tuple[Path, float, bool, str | None]:
     """Download YouTube audio, trim to <= 180s, and convert to 16kHz mono PCM WAV."""
     validated_url = validate_youtube_url(url)
+    extra_yt_args = [*_resolve_js_runtime_args(), *_resolve_cookies_args(cookies_file)]
     dest_dir.mkdir(parents=True, exist_ok=True)
     output_wav_path = dest_dir / f"{material_id}.wav"
 
     yt_dlp_cmd = _resolve_yt_dlp_cmd()
     meta_cmd = [
         *yt_dlp_cmd,
+        *extra_yt_args,
         "--dump-single-json",
         "--no-playlist",
         "--skip-download",
@@ -197,6 +235,7 @@ def download_youtube_audio(
         raw_template = str(tmp_path / "source.%(ext)s")
         dl_cmd = [
             *yt_dlp_cmd,
+            *extra_yt_args,
             "-f",
             "bestaudio/best",
             "--no-playlist",

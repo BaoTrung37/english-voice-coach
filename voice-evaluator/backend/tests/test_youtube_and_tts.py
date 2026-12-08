@@ -237,3 +237,63 @@ def test_resolve_yt_dlp_cmd_prefers_venv_and_module_fallback(monkeypatch, tmp_pa
 
     monkeypatch.setattr("app.services.youtube_service.importlib.util.find_spec", lambda name: None)
     assert _resolve_yt_dlp_cmd() == ["yt-dlp"]
+
+
+def test_js_runtime_and_cookies_args(monkeypatch, tmp_path: Path):
+    recorded_cmds: list[list[str]] = []
+
+    def fake_run(cmd, capture_output=True, text=True, check=False):
+        recorded_cmds.append(cmd)
+        if "--dump-single-json" in cmd:
+            return MagicMock(returncode=0, stdout=json.dumps({"title": "Clip", "duration": 20.0}), stderr="")
+        if "yt-dlp" in Path(cmd[0]).name or "yt_dlp" in cmd:
+            out_idx = cmd.index("-o") + 1
+            Path(cmd[out_idx].replace("%(ext)s", "m4a")).write_bytes(b"m4a")
+            return MagicMock(returncode=0, stdout="", stderr="")
+        if cmd[0] == "ffmpeg":
+            _write_silence_wav(Path(cmd[-1]), duration_sec=5.0)
+            return MagicMock(returncode=0, stdout="", stderr="")
+        if cmd[0] == "ffprobe":
+            return MagicMock(returncode=0, stdout="5.0\n", stderr="")
+        raise AssertionError(f"Unexpected cmd: {cmd}")
+
+    monkeypatch.setattr("app.services.youtube_service.subprocess.run", fake_run)
+    monkeypatch.setattr("app.services.youtube_service.shutil.which", lambda name: "/usr/local/bin/node" if name == "node" else None)
+
+    cookies = tmp_path / "cookies.txt"
+    cookies.write_text("# Netscape HTTP Cookie File\n")
+    download_youtube_audio("https://youtu.be/abc123", tmp_path / "out", "m1", cookies_file=cookies)
+
+    yt_cmds = [c for c in recorded_cmds if "--dump-single-json" in c or "-f" in c]
+    assert len(yt_cmds) == 2
+    for c in yt_cmds:
+        assert "--js-runtimes" in c and "node:/usr/local/bin/node" in c
+        assert "--cookies" in c and str(cookies) in c
+
+    recorded_cmds.clear()
+    monkeypatch.setattr("app.services.youtube_service.shutil.which", lambda name: None)
+    download_youtube_audio("https://youtu.be/abc123", tmp_path / "out_nonode", "m_nonode")
+    yt_cmds_no_node = [c for c in recorded_cmds if "--dump-single-json" in c or "-f" in c]
+    assert len(yt_cmds_no_node) == 2
+    for c in yt_cmds_no_node:
+        assert "--js-runtimes" not in c
+        assert "--cookies" not in c
+
+    with pytest.raises(YouTubeError, match="cookies"):
+        download_youtube_audio("https://youtu.be/abc123", tmp_path / "out2", "m2", cookies_file=tmp_path / "missing.txt")
+
+
+def test_youtube_friendly_error_on_429_and_bot_check(monkeypatch, tmp_path: Path):
+    monkeypatch.setattr(
+        "app.services.youtube_service.subprocess.run",
+        lambda *a, **kw: MagicMock(
+            returncode=1,
+            stdout="",
+            stderr="WARNING: [youtube] HTTP Error 429: Too Many Requests\nERROR: Sign in to confirm you're not a bot.",
+        ),
+    )
+    with pytest.raises(YouTubeError) as exc_info:
+        download_youtube_audio("https://youtu.be/bot", tmp_path, "mat-bot")
+    msg = str(exc_info.value)
+    assert "Tải file Audio" in msg
+    assert "VOICE_EVAL_YTDLP_COOKIES_FILE" in msg
