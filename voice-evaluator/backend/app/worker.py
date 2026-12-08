@@ -374,6 +374,11 @@ class EvaluationWorker:
                 self.shadowing_repo.update_material_status(
                     record.id, ShadowingMaterialStatus.downloading
                 )
+                yt_kwargs = (
+                    {"cookies_file": self.settings.ytdlp_cookies_file}
+                    if self.settings.ytdlp_cookies_file is not None
+                    else {}
+                )
                 wav_path, duration_sec, was_trimmed, yt_title = await asyncio.to_thread(
                     download_youtube_audio,
                     record.source_url or "",
@@ -381,6 +386,7 @@ class EvaluationWorker:
                     record.id,
                     job.start_sec,
                     job.end_sec,
+                    **yt_kwargs,
                 )
                 resolved_title = yt_title if job.use_yt_title and yt_title else None
                 await self._transcribe_material_audio(

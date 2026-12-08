@@ -214,6 +214,44 @@ def test_shadowing_youtube_validation_and_trim_flag(monkeypatch, tmp_path: Path)
         assert len(mat["sentences"]) == 1
 
 
+def test_shadowing_youtube_passes_configured_cookies_file(monkeypatch, tmp_path: Path):
+    cookies = tmp_path / "yt_cookies.txt"
+    cookies.write_text("# Netscape HTTP Cookie File\n")
+    seen_kwargs: list[dict] = []
+
+    def fake_yt(url: str, dest_dir: Path, mid: str, start_sec: float = 0.0, end_sec=None, **kwargs):
+        seen_kwargs.append(kwargs)
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        out = dest_dir / f"{mid}.wav"
+        out.write_bytes(b"RIFF")
+        return out, 5.0, False, "Video"
+
+    monkeypatch.setattr("app.main.check_ollama_health", lambda url: (True, [], None))
+    monkeypatch.setattr("app.worker.download_youtube_audio", fake_yt)
+    monkeypatch.setattr(
+        "app.worker.transcribe_audio",
+        lambda wav, model: TranscriptResult(
+            text="Hello.",
+            words=[WordItem(index=0, word="Hello.", start=0.1, end=0.5, probability=0.9)],
+        ),
+    )
+
+    cfg = _settings(tmp_path)
+    cfg.ytdlp_cookies_file = cookies
+    with TestClient(create_app(cfg)) as client:
+        res = client.post("/api/shadowing/materials/youtube", json={"url": "https://youtu.be/abc123"})
+        assert res.status_code == 202
+        mid = res.json()["id"]
+        mat = {}
+        for _ in range(30):
+            mat = client.get(f"/api/shadowing/materials/{mid}").json()
+            if mat["status"] in ("ready", "failed"):
+                break
+            time.sleep(0.05)
+        assert mat["status"] == "ready"
+        assert seen_kwargs == [{"cookies_file": cookies}]
+
+
 def test_shadowing_audio_upload_full_attempt_and_attempt_delete(
     monkeypatch, tmp_path: Path
 ):

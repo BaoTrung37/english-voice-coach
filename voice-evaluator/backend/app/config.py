@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     whisper_model: str = "mlx-community/whisper-large-v3-turbo"
     default_llm_model: str = "qwen2.5:14b"
     ollama_base_url: str = "http://localhost:11434"
+    ytdlp_cookies_file: Path | None = None
 
     def ensure_dirs(self) -> None:
         """Create required data, audio, shadowing, model, and database parent directories."""
