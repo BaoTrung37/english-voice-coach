@@ -38,7 +38,7 @@ trap cleanup INT TERM EXIT
 echo "==> Starting FastAPI backend on http://127.0.0.1:8000..."
 (
   cd "$BACKEND_DIR"
-  exec "$UVICORN_BIN" app.main:app --host 127.0.0.1 --port 8000
+  PATH="$BACKEND_DIR/.venv/bin:$PATH" exec "$UVICORN_BIN" app.main:app --host 127.0.0.1 --port 8000
 ) &
 BACKEND_PID=$!
 

@@ -1,6 +1,9 @@
+import importlib.util
 import json
 import math
+import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -98,6 +101,19 @@ def resolve_clip_window(
     return round(start_sec, 3), round(target_end, 3), was_trimmed
 
 
+def _resolve_yt_dlp_cmd() -> list[str]:
+    """Locate yt-dlp executable in the active Python environment, PATH, or as a module."""
+    venv_bin = Path(sys.executable).parent / "yt-dlp"
+    if venv_bin.is_file():
+        return [str(venv_bin)]
+    found = shutil.which("yt-dlp")
+    if found:
+        return [found]
+    if importlib.util.find_spec("yt_dlp") is not None:
+        return [sys.executable, "-m", "yt_dlp"]
+    return ["yt-dlp"]
+
+
 def _run_tool(cmd: list[str], tool_label: str) -> subprocess.CompletedProcess[str]:
     """Execute an external CLI tool and wrap errors as YouTubeError."""
     try:
@@ -151,8 +167,9 @@ def download_youtube_audio(
     dest_dir.mkdir(parents=True, exist_ok=True)
     output_wav_path = dest_dir / f"{material_id}.wav"
 
+    yt_dlp_cmd = _resolve_yt_dlp_cmd()
     meta_cmd = [
-        "yt-dlp",
+        *yt_dlp_cmd,
         "--dump-single-json",
         "--no-playlist",
         "--skip-download",
@@ -179,7 +196,7 @@ def download_youtube_audio(
         tmp_path = Path(tmpdir)
         raw_template = str(tmp_path / "source.%(ext)s")
         dl_cmd = [
-            "yt-dlp",
+            *yt_dlp_cmd,
             "-f",
             "bestaudio/best",
             "--no-playlist",

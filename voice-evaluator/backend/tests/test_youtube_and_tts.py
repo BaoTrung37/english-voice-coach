@@ -16,6 +16,7 @@ from app.services.tts_service import (
 from app.services.youtube_service import (
     MAX_YOUTUBE_CLIP_SEC,
     YouTubeError,
+    _resolve_yt_dlp_cmd,
     download_youtube_audio,
     resolve_clip_window,
     validate_youtube_url,
@@ -91,13 +92,13 @@ def test_download_youtube_audio_trims_converts_and_cleans_temp(monkeypatch, tmp_
 
     def fake_run(cmd, capture_output=True, text=True, check=False):
         recorded_cmds.append(cmd)
-        if cmd[0] == "yt-dlp" and "--dump-single-json" in cmd:
+        if Path(cmd[0]).name == "yt-dlp" and "--dump-single-json" in cmd:
             return MagicMock(
                 returncode=0,
                 stdout=json.dumps({"title": "Standup Tips", "duration": 600.0}),
                 stderr="",
             )
-        if cmd[0] == "yt-dlp":
+        if Path(cmd[0]).name == "yt-dlp":
             out_idx = cmd.index("-o") + 1
             raw_template = cmd[out_idx]
             raw_file = Path(raw_template.replace("%(ext)s", "m4a"))
@@ -213,3 +214,26 @@ def test_synthesize_sentences_audio_kokoro_and_validation(monkeypatch, tmp_path:
     monkeypatch.setattr("app.services.tts_service.shutil.which", lambda name: None)
     with pytest.raises(TTSError):
         synthesize_sentences_audio(["Hello."], "af_heart", out_wav, tmp_path / "no_kokoro")
+
+
+def test_resolve_yt_dlp_cmd_prefers_venv_and_module_fallback(monkeypatch, tmp_path: Path):
+    fake_bin_dir = tmp_path / "venv" / "bin"
+    fake_bin_dir.mkdir(parents=True)
+    fake_python = fake_bin_dir / "python"
+    fake_python.write_text("")
+    fake_yt_dlp = fake_bin_dir / "yt-dlp"
+    fake_yt_dlp.write_text("")
+
+    monkeypatch.setattr("app.services.youtube_service.sys.executable", str(fake_python))
+    assert _resolve_yt_dlp_cmd() == [str(fake_yt_dlp)]
+
+    fake_yt_dlp.unlink()
+    monkeypatch.setattr("app.services.youtube_service.shutil.which", lambda name: "/opt/homebrew/bin/yt-dlp")
+    assert _resolve_yt_dlp_cmd() == ["/opt/homebrew/bin/yt-dlp"]
+
+    monkeypatch.setattr("app.services.youtube_service.shutil.which", lambda name: None)
+    monkeypatch.setattr("app.services.youtube_service.importlib.util.find_spec", lambda name: object())
+    assert _resolve_yt_dlp_cmd() == [str(fake_python), "-m", "yt_dlp"]
+
+    monkeypatch.setattr("app.services.youtube_service.importlib.util.find_spec", lambda name: None)
+    assert _resolve_yt_dlp_cmd() == ["yt-dlp"]
