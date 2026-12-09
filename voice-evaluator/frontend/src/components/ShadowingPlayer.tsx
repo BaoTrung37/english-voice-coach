@@ -134,29 +134,31 @@ export function ShadowingPlayer({
   return (
     <section className="card stack-md">
       <div className="shadowing-controls-bar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          <button type="button" className="btn btn-primary btn-sm" onClick={handlePlayCurrent}>
-            {practiceMode === 'sentence' && activeSentence
-              ? `▶ Nghe câu #${activeSentence.index + 1}`
-              : '▶ Nghe cả bài'}
-          </button>
+        <div className="shadowing-controls-row">
+          <div className="shadowing-controls-group">
+            <button type="button" className="btn btn-primary btn-sm" onClick={handlePlayCurrent}>
+              {practiceMode === 'sentence' && activeSentence
+                ? `▶ Nghe câu #${activeSentence.index + 1}`
+                : '▶ Nghe cả bài'}
+            </button>
 
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={handlePrevSentence}
-            disabled={currentPos <= 0}
-          >
-            ← Câu trước
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={handleNextSentence}
-            disabled={currentPos < 0 || currentPos >= sentences.length - 1}
-          >
-            Câu sau →
-          </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={handlePrevSentence}
+              disabled={currentPos <= 0}
+            >
+              ← Câu trước
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={handleNextSentence}
+              disabled={currentPos < 0 || currentPos >= sentences.length - 1}
+            >
+              Câu sau →
+            </button>
+          </div>
 
           <button
             type="button"
@@ -168,13 +170,13 @@ export function ShadowingPlayer({
           </button>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+        <div className="shadowing-controls-row">
           <div className="speed-group" aria-label="Tốc độ phát">
             <span style={{ fontSize: '0.84rem', color: 'var(--text-muted)', marginRight: '4px' }}>
               Tốc độ:
             </span>
             {SPEED_OPTIONS.map((rate) => {
-              const label = `${rate.toFixed(rate % 1 === 0 ? 1 : 2).replace(/0$/, '')}x`;
+              const label = `${Number.isInteger(rate) ? rate.toFixed(1) : rate.toString()}x`;
               return (
                 <button
                   key={rate}
@@ -188,7 +190,7 @@ export function ShadowingPlayer({
             })}
           </div>
 
-          <label className="radio-pill" style={{ padding: '5px 10px' }}>
+          <label className="radio-pill">
             <input
               type="checkbox"
               checked={blindMode}
@@ -235,14 +237,14 @@ export function ShadowingPlayer({
                     <span className="sentence-text">{sentence.text}</span>
                   </button>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <div className="sentence-item-actions">
                     <span className="sentence-time">
                       {formatTime(sentence.start)} – {formatTime(sentence.end)}
                     </span>
                     {!isEditing && (
                       <button
                         type="button"
-                        className="btn btn-ghost btn-sm"
+                        className="btn btn-ghost btn-sm sentence-edit-btn"
                         onClick={() => startEditing(sentence)}
                       >
                         Sửa câu #{sentence.index + 1}

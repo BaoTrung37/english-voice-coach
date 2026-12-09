@@ -331,18 +331,18 @@ export function ShadowingPracticePage({ health: externalHealth }: ShadowingPract
 
   return (
     <div className="stack-lg">
-      <div className="result-topbar">
-        <div>
+      <div className="result-topbar" style={{ alignItems: 'flex-end' }}>
+        <div className="shadowing-title-block">
+          <Link to="/shadowing" className="btn btn-secondary btn-sm" style={{ alignSelf: 'flex-start' }}>
+            ← Thư viện
+          </Link>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <Link to="/shadowing" className="btn btn-secondary btn-sm">
-              ← Thư viện
-            </Link>
             <h1 style={{ margin: 0, fontSize: '1.45rem' }}>{material.title}</h1>
             {material.was_trimmed && (
               <span className="badge badge-trimmed">Đã cắt tối đa 3 phút</span>
             )}
           </div>
-          <div className="history-meta" style={{ marginTop: '6px' }}>
+          <div className="history-meta">
             {material.ref_wpm !== null && <span>Tốc độ mẫu: {Math.round(material.ref_wpm)} WPM</span>}
             <span>{material.sentences.length} câu</span>
             {material.source_type === 'youtube' && material.source_url && (
@@ -411,13 +411,14 @@ export function ShadowingPracticePage({ health: externalHealth }: ShadowingPract
                 />
 
                 <section className="card stack-md shadowing-recorder-panel">
-                  <h2 style={{ margin: 0, fontSize: '1.12rem' }}>
-                    Thu âm nhại &amp; Chấm điểm (
-                    {practiceMode === 'sentence'
-                      ? `Đang chọn: Câu #${selectedSentenceIdx + 1}`
-                      : 'Cả bài mẫu'}
-                    )
-                  </h2>
+                  <div className="shadowing-recorder-head">
+                    <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Thu âm nhại &amp; Chấm điểm</h2>
+                    <span className="badge badge-active-target">
+                      {practiceMode === 'sentence'
+                        ? `Đang chọn: Câu #${selectedSentenceIdx + 1}`
+                        : 'Cả bài mẫu'}
+                    </span>
+                  </div>
 
                   <div
                     data-testid="active-practice-prompt"
