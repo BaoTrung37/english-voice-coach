@@ -390,119 +390,147 @@ export function ShadowingPracticePage({ health: externalHealth }: ShadowingPract
         </div>
       ) : (
         <>
-          <ShadowingPlayer
-            materialId={material.id}
-            sentences={material.sentences}
-            practiceMode={practiceMode}
-            selectedIndex={selectedSentenceIdx}
-            onSelectSentence={setSelectedSentenceIdx}
-            blindMode={blindMode}
-            onToggleBlindMode={setBlindMode}
-            onUpdateSentence={handleUpdateSentence}
-            audioRef={refAudioRef}
-          />
+          {(() => {
+            const activeSentence =
+              material.sentences.find((s) => s.index === selectedSentenceIdx) ??
+              material.sentences[0] ??
+              null;
 
-          <section className="card stack-md">
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '12px',
-                flexWrap: 'wrap',
-              }}
-            >
-              <h2 style={{ margin: 0, fontSize: '1.15rem' }}>
-                Thu âm nhại &amp; Chấm điểm (
-                {practiceMode === 'sentence'
-                  ? `Đang chọn: Câu #${selectedSentenceIdx + 1}`
-                  : 'Cả bài mẫu'}
-                )
-              </h2>
-            </div>
+            return (
+              <div className="shadowing-workspace" data-testid="shadowing-workspace">
+                <ShadowingPlayer
+                  materialId={material.id}
+                  sentences={material.sentences}
+                  practiceMode={practiceMode}
+                  selectedIndex={selectedSentenceIdx}
+                  onSelectSentence={setSelectedSentenceIdx}
+                  blindMode={blindMode}
+                  onToggleBlindMode={setBlindMode}
+                  onUpdateSentence={handleUpdateSentence}
+                  audioRef={refAudioRef}
+                />
 
-            <AudioRecorder
-              onRecordingComplete={(file) => {
-                setRecordedFile(file);
-                setAttemptError(null);
-              }}
-              disabled={submittingAttempt}
-              maxDurationSec={360}
-              warnDurationSec={180}
-            />
+                <section className="card stack-md shadowing-recorder-panel">
+                  <h2 style={{ margin: 0, fontSize: '1.12rem' }}>
+                    Thu âm nhại &amp; Chấm điểm (
+                    {practiceMode === 'sentence'
+                      ? `Đang chọn: Câu #${selectedSentenceIdx + 1}`
+                      : 'Cả bài mẫu'}
+                    )
+                  </h2>
 
-            <div className="form-grid" style={{ alignItems: 'end' }}>
-              <div className="field">
-                <span className="field-label">Ngôn ngữ phản hồi</span>
-                <div className="radio-group">
-                  <label className={`radio-pill${feedbackLanguage === 'vi' ? ' selected' : ''}`}>
-                    <input
-                      type="radio"
-                      name="shadowing_feedback_lang"
-                      value="vi"
-                      checked={feedbackLanguage === 'vi'}
-                      onChange={() => setFeedbackLanguage('vi')}
-                      disabled={submittingAttempt}
-                    />
-                    <span>Tiếng Việt</span>
-                  </label>
-                  <label className={`radio-pill${feedbackLanguage === 'en' ? ' selected' : ''}`}>
-                    <input
-                      type="radio"
-                      name="shadowing_feedback_lang"
-                      value="en"
-                      checked={feedbackLanguage === 'en'}
-                      onChange={() => setFeedbackLanguage('en')}
-                      disabled={submittingAttempt}
-                    />
-                    <span>English</span>
-                  </label>
-                </div>
+                  <div
+                    data-testid="active-practice-prompt"
+                    className={`shadowing-active-prompt${blindMode ? ' blind-mode' : ''}`}
+                  >
+                    {practiceMode === 'sentence' ? (
+                      <>
+                        <span className="shadowing-prompt-label">
+                          Câu #{selectedSentenceIdx + 1}
+                        </span>
+                        <p className="shadowing-prompt-text">
+                          {activeSentence?.text || 'Chưa có câu mẫu.'}
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <span className="shadowing-prompt-label">Toàn bộ bài mẫu</span>
+                        <p className="shadowing-prompt-text">
+                          Cả bài mẫu ({material.sentences.length} câu)
+                        </p>
+                      </>
+                    )}
+                  </div>
+
+                  <AudioRecorder
+                    compact
+                    onRecordingComplete={(file) => {
+                      setRecordedFile(file);
+                      setAttemptError(null);
+                    }}
+                    disabled={submittingAttempt}
+                    maxDurationSec={360}
+                    warnDurationSec={180}
+                  />
+
+                  <div className="shadowing-recorder-settings">
+                    <div className="field">
+                      <span className="field-label">Ngôn ngữ phản hồi</span>
+                      <div className="radio-group">
+                        <label
+                          className={`radio-pill${feedbackLanguage === 'vi' ? ' selected' : ''}`}
+                        >
+                          <input
+                            type="radio"
+                            name="shadowing_feedback_lang"
+                            value="vi"
+                            checked={feedbackLanguage === 'vi'}
+                            onChange={() => setFeedbackLanguage('vi')}
+                            disabled={submittingAttempt}
+                          />
+                          <span>Tiếng Việt</span>
+                        </label>
+                        <label
+                          className={`radio-pill${feedbackLanguage === 'en' ? ' selected' : ''}`}
+                        >
+                          <input
+                            type="radio"
+                            name="shadowing_feedback_lang"
+                            value="en"
+                            checked={feedbackLanguage === 'en'}
+                            onChange={() => setFeedbackLanguage('en')}
+                            disabled={submittingAttempt}
+                          />
+                          <span>English</span>
+                        </label>
+                      </div>
+                    </div>
+
+                    <div className="field">
+                      <label className="field-label" htmlFor="shadowing-llm-select">
+                        Model AI chấm điểm (Ollama)
+                      </label>
+                      <select
+                        id="shadowing-llm-select"
+                        className="select-input"
+                        value={llmModel}
+                        onChange={(e) => setLlmModel(e.target.value)}
+                        disabled={submittingAttempt}
+                      >
+                        {modelOptions.map((m) => (
+                          <option key={m} value={m}>
+                            {m}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    style={{ width: '100%' }}
+                    onClick={handleSubmitAttempt}
+                    disabled={!recordedFile || submittingAttempt}
+                  >
+                    {submittingAttempt ? 'Đang chấm điểm...' : 'Chấm điểm Shadowing'}
+                  </button>
+
+                  {attemptStatus && (
+                    <div className="alert alert-info" role="status">
+                      <span>{attemptStatusLabel(attemptStatus)}</span>
+                    </div>
+                  )}
+
+                  {attemptError && (
+                    <div className="alert alert-danger" role="alert">
+                      <span>{attemptError}</span>
+                    </div>
+                  )}
+                </section>
               </div>
-
-              <div className="field">
-                <label className="field-label" htmlFor="shadowing-llm-select">
-                  Model AI chấm điểm (Ollama)
-                </label>
-                <select
-                  id="shadowing-llm-select"
-                  className="select-input"
-                  value={llmModel}
-                  onChange={(e) => setLlmModel(e.target.value)}
-                  disabled={submittingAttempt}
-                >
-                  {modelOptions.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={handleSubmitAttempt}
-                  disabled={!recordedFile || submittingAttempt}
-                >
-                  {submittingAttempt ? 'Đang chấm điểm...' : 'Chấm điểm Shadowing'}
-                </button>
-              </div>
-            </div>
-
-            {attemptStatus && (
-              <div className="alert alert-info" role="status">
-                <span>{attemptStatusLabel(attemptStatus)}</span>
-              </div>
-            )}
-
-            {attemptError && (
-              <div className="alert alert-danger" role="alert">
-                <span>{attemptError}</span>
-              </div>
-            )}
-          </section>
+            );
+          })()}
 
           {selectedAttempt && selectedAttempt.status === 'completed' && (
             <ShadowingResultPanel

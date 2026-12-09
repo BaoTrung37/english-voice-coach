@@ -114,6 +114,10 @@ describe('ShadowingPracticePage', () => {
     );
 
     expect(await screen.findByText('Tech Lead Tips')).toBeInTheDocument();
+    expect(screen.getByTestId('shadowing-workspace')).toBeInTheDocument();
+    const activePrompt = screen.getByTestId('active-practice-prompt');
+    expect(activePrompt).toHaveTextContent('Latency spiked right after rollout.');
+    expect(screen.getByRole('button', { name: /Bắt đầu thu âm/i })).toBeInTheDocument();
     expect(await screen.findByText(/83/)).toBeInTheDocument();
     expect(screen.getByText(/118 WPM/i)).toBeInTheDocument();
     expect(screen.getByText(/\/spaɪkt\//)).toBeInTheDocument();
@@ -126,6 +130,7 @@ describe('ShadowingPracticePage', () => {
 
     await user.click(screen.getByRole('checkbox', { name: /Ẩn chữ/i }));
     expect(screen.getByTestId('sentence-list')).toHaveClass('blind-mode');
+    expect(activePrompt).toHaveClass('blind-mode');
 
     await user.click(screen.getByRole('button', { name: /Sửa câu #1/i }));
     const editInput = screen.getByDisplayValue('Latency spiked right after rollout.');
@@ -157,7 +162,7 @@ describe('ShadowingPracticePage', () => {
     expect(loopBtn).toHaveAttribute('aria-pressed', 'true');
 
     await user.click(screen.getByRole('button', { name: /Luyện cả bài/i }));
-    expect(screen.getByText(/Cả bài mẫu/i)).toBeInTheDocument();
+    expect(screen.getByTestId('active-practice-prompt')).toHaveTextContent('Cả bài mẫu (2 câu)');
     expect(screen.getByRole('button', { name: /Nghe cả bài/i })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Xóa lần này/i }));

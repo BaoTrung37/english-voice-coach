@@ -8,6 +8,7 @@ interface AudioRecorderProps {
   disabled?: boolean;
   maxDurationSec?: number;
   warnDurationSec?: number;
+  compact?: boolean;
 }
 
 function formatSeconds(sec: number): string {
@@ -41,6 +42,7 @@ export function AudioRecorder({
   disabled = false,
   maxDurationSec = DEFAULT_MAX_DURATION_SEC,
   warnDurationSec = DEFAULT_WARN_DURATION_SEC,
+  compact = false,
 }: AudioRecorderProps) {
   const [isRecording, setIsRecording] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
@@ -217,18 +219,68 @@ export function AudioRecorder({
     onRecordingComplete(null);
   };
 
+  const timerElement = (
+    <div className="record-timer" aria-live="polite">
+      {isRecording && <span className="record-pulse" aria-hidden="true" />}
+      {formatSeconds(elapsedSec)} / {formatSeconds(maxDurationSec)}
+    </div>
+  );
+
+  const actionControls = (
+    <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'center' }}>
+      {!isRecording && !previewUrl && (
+        <button
+          type="button"
+          className={compact ? 'btn btn-primary btn-sm' : 'btn btn-primary'}
+          onClick={startRecording}
+          disabled={disabled}
+        >
+          Bắt đầu thu âm
+        </button>
+      )}
+
+      {isRecording && (
+        <button
+          type="button"
+          className={compact ? 'btn btn-danger btn-sm' : 'btn btn-danger'}
+          onClick={stopRecording}
+        >
+          Dừng thu âm
+        </button>
+      )}
+
+      {!isRecording && previewUrl && (
+        <>
+          <audio controls src={previewUrl} aria-label="Nghe thử đoạn vừa thu" />
+          <button
+            type="button"
+            className={compact ? 'btn btn-secondary btn-sm' : 'btn btn-secondary'}
+            onClick={resetRecording}
+            disabled={disabled}
+          >
+            Thu lại
+          </button>
+        </>
+      )}
+    </div>
+  );
+
   return (
-    <div className="recorder-box">
-      <div className="record-timer" aria-live="polite">
-        {isRecording && <span className="record-pulse" aria-hidden="true" />}
-        {formatSeconds(elapsedSec)} / {formatSeconds(maxDurationSec)}
-      </div>
+    <div className={`recorder-box${compact ? ' compact' : ''}`}>
+      {compact ? (
+        <div className="recorder-compact-bar">
+          {actionControls}
+          {timerElement}
+        </div>
+      ) : (
+        timerElement
+      )}
 
       <canvas
         ref={canvasRef}
         className="waveform-canvas"
         width={600}
-        height={72}
+        height={compact ? 44 : 72}
         aria-label="Sóng âm thu trực tiếp"
       />
 
@@ -246,38 +298,7 @@ export function AudioRecorder({
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'center' }}>
-        {!isRecording && !previewUrl && (
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={startRecording}
-            disabled={disabled}
-          >
-            Bắt đầu thu âm
-          </button>
-        )}
-
-        {isRecording && (
-          <button type="button" className="btn btn-danger" onClick={stopRecording}>
-            Dừng thu âm
-          </button>
-        )}
-
-        {!isRecording && previewUrl && (
-          <>
-            <audio controls src={previewUrl} aria-label="Nghe thử đoạn vừa thu" />
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={resetRecording}
-              disabled={disabled}
-            >
-              Thu lại
-            </button>
-          </>
-        )}
-      </div>
+      {!compact && actionControls}
     </div>
   );
 }

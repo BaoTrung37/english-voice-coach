@@ -342,6 +342,33 @@ textarea {
   background: #0f172a;
 }
 
+.recorder-box.compact {
+  padding: 14px;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.recorder-compact-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.recorder-box.compact .waveform-canvas {
+  height: 44px;
+}
+
+.recorder-box.compact .record-timer {
+  font-size: 1.08rem;
+}
+
+.recorder-box.compact audio {
+  max-width: 100%;
+  height: 36px;
+}
+
 .record-timer {
   font-variant-numeric: tabular-nums;
   font-weight: 700;
@@ -821,10 +848,67 @@ textarea {
   flex-wrap: wrap;
 }
 
+.shadowing-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(330px, 0.85fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.shadowing-recorder-panel {
+  position: sticky;
+  top: 76px;
+}
+
+.shadowing-active-prompt {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  border: 1px solid #bfdbfe;
+  border-left: 3px solid var(--primary);
+}
+
+.shadowing-prompt-label {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--primary);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-bottom: 4px;
+}
+
+.shadowing-prompt-text {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.45;
+  color: var(--text);
+  transition: filter 0.2s ease;
+}
+
+.shadowing-active-prompt.blind-mode .shadowing-prompt-text {
+  filter: blur(6px);
+  user-select: none;
+}
+
+.shadowing-active-prompt.blind-mode .shadowing-prompt-text:hover {
+  filter: blur(0);
+}
+
+.shadowing-recorder-settings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  align-items: end;
+}
+
 .sentence-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  max-height: 440px;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 
 .sentence-item {
@@ -949,6 +1033,18 @@ textarea {
   padding: 12px 14px;
   border-radius: var(--radius-md);
   background: var(--surface-muted);
+}
+
+@media (max-width: 900px) {
+  .shadowing-workspace {
+    grid-template-columns: 1fr;
+  }
+  .shadowing-recorder-panel {
+    position: static;
+  }
+  .sentence-list {
+    max-height: 260px;
+  }
 }
 
 @media (max-width: 720px) {
